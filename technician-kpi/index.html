@@ -1,0 +1,294 @@
+<title>KAH Technician KPI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a monthly scorecard an operations manager runs the team on
+   IDEA a service-desk board: each technician is one row with a score bar, like a league table
+   PICTURE the ranked scoreboard of technicians, bars coloured by rating band, team score beside it
+   COLOUR white ground, near-black ink, deep blue #0b4f8a leads, green/amber/red only for bands
+   TYPE Cairo 800 display + Cairo text (Arabic, RTL)
+   LAYOUT laptop: title + month + team score across top, scoreboard full width, then log form beside job list; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1218);--ink:light-dark(#11151b,#e9edf2);--mute:light-dark(#5a6472,#98a3b1);--line:light-dark(#e3e7ec,#253040);--soft:light-dark(#f3f6f9,#141c26);--blue:light-dark(#0b4f8a,#5aa6e8);--good:light-dark(#11804a,#3fc27f);--ok:light-dark(#2d6fb3,#6aaee8);--warn:light-dark(#b9770b,#f0b44a);--bad:light-dark(#c1272d,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Cairo,Tahoma,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+.sub{color:var(--mute);margin:6px 0 0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:18px}
+.team{display:flex;gap:22px;align-items:end;flex-wrap:wrap}
+.big{font-size:clamp(44px,6vw,68px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.lbl{font-size:13px;color:var(--mute)}
+.stat b{display:block;font-size:24px;line-height:1.1}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=date],input[type=month],input[type=number],select{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 10px;width:100%;min-height:44px}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;padding:9px 16px;min-height:44px;font-weight:700}
+button.ghost{background:transparent;color:var(--blue)}
+button.del{background:transparent;border-color:var(--line);color:var(--mute);min-height:34px;padding:4px 10px;font-size:13px}
+button.del.sure{border-color:var(--bad);color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.bar-row{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) 64px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.bar-row:hover{background:var(--soft)}
+.bar-row.sel{background:var(--soft)}
+.nm{font-weight:700;line-height:1.25}
+.nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.track{height:26px;background:var(--soft);border-radius:4px;position:relative;overflow:hidden}
+.fill{height:100%;border-radius:4px}
+.tgt{position:absolute;top:-3px;bottom:-3px;width:0;border-inline-start:2px dashed var(--ink);opacity:.5}
+.sc{font-weight:800;font-size:20px;text-align:end;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.f{display:grid;gap:12px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label.t{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+.chk{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--blue)}
+.rate{display:flex;gap:6px}
+.rate label{flex:1}
+.rate input{position:absolute;opacity:0}
+.rate span{display:block;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px 0;font-weight:700}
+.rate input:checked+span{background:var(--blue);color:#fff;border-color:var(--blue)}
+.rate input:focus-visible+span{outline:2px solid var(--blue)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:700;color:var(--mute);font-size:13px}
+td.y{color:var(--good);font-weight:700}
+td.n{color:var(--bad);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-top:12px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{font-size:26px;display:block;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi .lbl{display:block}
+.msg{font-size:14px;color:var(--mute);min-height:1.5em}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 12px;font-size:14px}
+.method td{white-space:normal;vertical-align:top}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bar-row{grid-template-columns:minmax(90px,120px) minmax(0,1fr) 48px;gap:8px}.sc{font-size:17px}.f2{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<div dir="rtl">
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>مؤشرات أداء الفنيين</h1>
+      <p class="sub">KAH Middle East · التركيب والصيانة · تقييم شهري لكل فني من 100</p>
+    </div>
+    <div class="team">
+      <div><span class="lbl">الشهر</span><input type="month" id="month" style="width:170px"></div>
+      <div class="stat"><span class="lbl">متوسط الفريق</span><span class="big" id="teamScore">–</span></div>
+      <div class="stat"><span class="lbl">مهام الشهر</span><b id="teamJobs">0</b></div>
+      <div class="stat"><span class="lbl">رضا العملاء</span><b id="teamRate">–</b></div>
+    </div>
+  </div>
+
+  <div id="board" style="margin-top:14px"><div class="empty" id="loading">جاري تحميل البيانات…</div></div>
+  <div class="legend">
+    <span><i style="background:var(--good)"></i>ممتاز 90+</span>
+    <span><i style="background:var(--ok)"></i>جيد 80–89</span>
+    <span><i style="background:var(--warn)"></i>يحتاج تحسين 70–79</span>
+    <span><i style="background:var(--bad)"></i>خطة تصحيح أقل من 70</span>
+    <span>الخط المتقطع = الهدف 85</span>
+  </div>
+  <div id="detail"></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap grid2">
+  <div class="panel">
+    <h2>تسجيل مهمة منتهية</h2>
+    <form id="jobForm" class="f">
+      <div class="f2">
+        <div><label class="t" for="jTech">الفني</label><select id="jTech" required></select></div>
+        <div><label class="t" for="jDate">التاريخ</label><input type="date" id="jDate" required></div>
+      </div>
+      <div class="f2">
+        <div><label class="t" for="jType">نوع المهمة</label>
+          <select id="jType"><option>بلاغ عطل</option><option>صيانة دورية</option><option>تركيب</option></select></div>
+        <div><label class="t" for="jSite">العميل / الموقع</label><input type="text" id="jSite" placeholder="مثال: مول الرياض – مدخل 2"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="jOnTime" checked><span id="onTimeTxt">وصل خلال 4 ساعات من البلاغ</span></label>
+      <label class="chk"><input type="checkbox" id="jFirst" checked><span id="firstTxt">تم الإصلاح من أول زيارة</span></label>
+      <label class="chk"><input type="checkbox" id="jRepeat"><span>تكرر البلاغ على نفس الباب خلال 30 يوم</span></label>
+      <label class="chk"><input type="checkbox" id="jReport" checked><span>تقرير العمل والصور في نفس اليوم</span></label>
+      <label class="chk"><input type="checkbox" id="jSafety" checked><span>التزام بالسلامة ونظافة الموقع</span></label>
+      <div><span class="t" style="font-size:14px;font-weight:600">تقييم العميل (1–5)</span>
+        <div class="rate" id="jRate"></div></div>
+      <button type="submit" id="saveJob">حفظ المهمة</button>
+      <div class="msg" id="jobMsg"></div>
+    </form>
+  </div>
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">سجل مهام الشهر</h2>
+      <button class="ghost" id="csvBtn" hidden>تصدير CSV لـ Excel</button>
+    </div>
+    <div class="scroll" style="margin-top:10px"><table>
+      <thead><tr><th>التاريخ</th><th>الفني</th><th>النوع</th><th>الموقع</th><th>الوقت</th><th>أول مرة</th><th>تكرار</th><th>تقرير</th><th>سلامة</th><th>تقييم</th><th></th></tr></thead>
+      <tbody id="jobRows"></tbody>
+    </table></div>
+    <div class="msg" id="listMsg"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>الفنيين</h2>
+    <form id="techForm" class="f2" style="align-items:end">
+      <div><label class="t" for="tName">اسم الفني</label><input type="text" id="tName" required></div>
+      <div><label class="t" for="tRole">القسم</label><select id="tRole"><option>صيانة</option><option>تركيب</option><option>صيانة وتركيب</option></select></div>
+      <button type="submit">إضافة فني</button>
+    </form>
+    <div class="chips" id="techChips"></div>
+    <div class="msg" id="techMsg"></div>
+  </div>
+  <div>
+    <h2>طريقة حساب التقييم</h2>
+    <div class="scroll"><table class="method">
+      <thead><tr><th>المؤشر</th><th>الوزن</th><th>الهدف</th><th>كيف يُقاس</th></tr></thead>
+      <tbody id="method"></tbody>
+    </table></div>
+    <p class="note">التقييم الشهري = مجموع (نسبة كل مؤشر × وزنه). الفني الأقل من 70 لشهرين متتاليين يدخل خطة تدريب ومتابعة.</p>
+  </div>
+</div></section>
+</div>
+
+<script>
+{
+const KPI=[
+ {k:'onTime',n:'الالتزام بالوقت',w:25,t:'90%',h:'بلاغ العطل: الوصول خلال 4 ساعات. الصيانة الدورية: في موعدها المجدول. التركيب: التسليم في التاريخ المخطط.'},
+ {k:'firstFix',n:'الإنجاز من أول مرة',w:25,t:'85%',h:'الصيانة: الباب يعمل بعد أول زيارة. التركيب: التسليم بدون ملاحظات (Snags).'},
+ {k:'noRepeat',n:'عدم تكرار البلاغ',w:15,t:'95%',h:'لا يوجد بلاغ جديد على نفس الباب خلال 30 يوم من المهمة.'},
+ {k:'rating',n:'رضا العميل',w:15,t:'4.5 / 5',h:'تقييم العميل من 1 إلى 5 بعد كل مهمة، ويُحوّل إلى نسبة.'},
+ {k:'report',n:'التقرير والصور',w:10,t:'100%',h:'تقرير العمل وصور قبل وبعد مرفوعة في نفس اليوم.'},
+ {k:'safety',n:'السلامة والانضباط',w:10,t:'100%',h:'معدات الوقاية، نظافة الموقع، ولا حوادث.'}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const band=s=>s>=90?'var(--good)':s>=80?'var(--ok)':s>=70?'var(--warn)':'var(--bad)';
+const bandName=s=>s>=90?'ممتاز':s>=80?'جيد':s>=70?'يحتاج تحسين':'خطة تصحيح';
+const today=new Date(),pad=n=>String(n).padStart(2,'0');
+const ym=today.getFullYear()+'-'+pad(today.getMonth()+1);
+$('month').value=ym;$('jDate').value=ym+'-'+pad(today.getDate());
+$('jRate').innerHTML=[1,2,3,4,5].map(i=>`<label><input type="radio" name="rate" value="${i}" ${i==5?'checked':''}><span>${i}</span></label>`).join('');
+$('method').innerHTML=KPI.map(k=>`<tr><td><b>${k.n}</b></td><td>${k.w}%</td><td>${k.t}</td><td>${k.h}</td></tr>`).join('');
+const TYPE_TXT={'بلاغ عطل':['وصل خلال 4 ساعات من البلاغ','تم الإصلاح من أول زيارة'],'صيانة دورية':['تمت في موعدها المجدول','الباب يعمل بدون ملاحظات بعد الزيارة'],'تركيب':['تم التسليم في التاريخ المخطط','تسليم بدون ملاحظات (Snags)']};
+$('jType').onchange=()=>{const t=TYPE_TXT[$('jType').value];$('onTimeTxt').textContent=t[0];$('firstTxt').textContent=t[1]};
+
+let techs=[],jobs=[],selected=null,db=null,unsubJobs=null,canWrite=true;
+
+function score(list){
+  if(!list.length)return null;
+  const pct=f=>list.filter(f).length/list.length*100;
+  const r={onTime:pct(j=>j.onTime),firstFix:pct(j=>j.firstFix),noRepeat:pct(j=>!j.repeat),
+    rating:list.reduce((a,j)=>a+(+j.rating||0),0)/list.length/5*100,report:pct(j=>j.report),safety:pct(j=>j.safety)};
+  r.total=KPI.reduce((a,k)=>a+r[k.k]*k.w/100,0);r.n=list.length;
+  r.avgRate=list.reduce((a,j)=>a+(+j.rating||0),0)/list.length;return r;
+}
+
+function render(){
+  const opts=techs.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+  const cur=$('jTech').value;$('jTech').innerHTML=opts||'<option value="">أضف فني أولاً</option>';
+  if(cur&&techs.some(t=>t.id===cur))$('jTech').value=cur;
+  $('techChips').innerHTML=techs.map(t=>`<span class="chip">${esc(t.name)} <small class="lbl">${esc(t.role)}</small><button class="del" data-tech="${esc(t.id)}">حذف</button></span>`).join('');
+  const rows=techs.map(t=>({t,s:score(jobs.filter(j=>j.techId===t.id))}))
+    .sort((a,b)=>(b.s?b.s.total:-1)-(a.s?a.s.total:-1));
+  const all=score(jobs);
+  $('teamJobs').textContent=jobs.length;
+  const scored=rows.filter(r=>r.s);
+  const avg=scored.length?scored.reduce((a,r)=>a+r.s.total,0)/scored.length:null;
+  $('teamScore').textContent=avg==null?'–':Math.round(avg);
+  $('teamScore').style.color=avg==null?'':band(avg);
+  $('teamRate').textContent=all?all.avgRate.toFixed(1)+' / 5':'–';
+  $('board').innerHTML=!techs.length?'<div class="empty">ابدأ بإضافة الفنيين من قسم "الفنيين" بالأسفل، ثم سجّل كل مهمة منتهية. اللوحة تحسب التقييم تلقائياً.</div>':
+    rows.map(({t,s})=>`<div class="bar-row${selected===t.id?' sel':''}" data-sel="${esc(t.id)}" tabindex="0" role="button">
+      <div class="nm">${esc(t.name)}<small>${esc(t.role)} · ${s?s.n:0} مهمة</small></div>
+      <div class="track"><div class="fill" style="width:${s?s.total:0}%;background:${s?band(s.total):'transparent'}"></div><span class="tgt" style="inset-inline-start:85%"></span></div>
+      <div class="sc" style="color:${s?band(s.total):'var(--mute)'}">${s?Math.round(s.total):'–'}</div></div>`).join('');
+  const st=techs.find(t=>t.id===selected),ss=st&&score(jobs.filter(j=>j.techId===st.id));
+  $('detail').innerHTML=!st?'':`<div class="panel" style="margin-top:16px"><h2 style="margin:0">${esc(st.name)} — ${ss?Math.round(ss.total)+' · '+bandName(ss.total):'لا توجد مهام هذا الشهر'}</h2>
+    ${ss?`<div class="kpis">${KPI.map(k=>`<div class="kpi"><span class="lbl">${k.n} (${k.w}%)</span><b style="color:${band(ss[k.k])}">${k.k==='rating'?ss.avgRate.toFixed(1)+'/5':Math.round(ss[k.k])+'%'}</b><span class="lbl">الهدف ${k.t}</span></div>`).join('')}</div>`:''}</div>`;
+  const name=id=>(techs.find(t=>t.id===id)||{}).name||'—';
+  const yn=v=>v?'<td class="y">✓</td>':'<td class="n">✗</td>';
+  const sorted=[...jobs].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  $('jobRows').innerHTML=sorted.map(j=>`<tr><td>${esc(j.date)}</td><td>${esc(name(j.techId))}</td><td>${esc(j.type)}</td><td>${esc(j.site)}</td>${yn(j.onTime)}${yn(j.firstFix)}${j.repeat?'<td class="n">نعم</td>':'<td class="y">لا</td>'}${yn(j.report)}${yn(j.safety)}<td>${esc(j.rating)}</td><td>${canWrite?`<button class="del" data-job="${esc(j.id)}">حذف</button>`:''}</td></tr>`).join('');
+  $('listMsg').textContent=jobs.length?'':'لا توجد مهام مسجلة لهذا الشهر بعد.';
+}
+
+document.addEventListener('click',async e=>{
+  const sel=e.target.closest('[data-sel]');
+  if(sel){selected=selected===sel.dataset.sel?null:sel.dataset.sel;render();return}
+  const b=e.target.closest('button.del');if(!b||!db)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='تأكيد الحذف';setTimeout(()=>{b.classList.remove('sure');b.textContent='حذف'},4000);return}
+  try{
+    if(b.dataset.job)await db.doc('jobs/'+b.dataset.job).delete();
+    if(b.dataset.tech)await db.doc('techs/'+b.dataset.tech).delete();
+  }catch(err){$('jobMsg').textContent='تعذر الحذف، حاول مرة أخرى.'}
+});
+document.addEventListener('keydown',e=>{const s=e.target.closest?.('[data-sel]');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();s.click()}});
+
+$('techForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return;
+  const name=$('tName').value.trim();if(!name)return;
+  try{await db.collection('techs').add({name,role:$('tRole').value,createdAt:Date.now()});$('tName').value='';$('techMsg').textContent='تمت إضافة '+name}
+  catch(err){$('techMsg').textContent=err.code==='invalid_argument'?'ليس لديك صلاحية التعديل.':'تعذر الحفظ، حاول مرة أخرى.'}
+});
+
+$('jobForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db)return;
+  const techId=$('jTech').value;if(!techId){$('jobMsg').textContent='أضف فني أولاً.';return}
+  const date=$('jDate').value;
+  const job={techId,date,month:date.slice(0,7),type:$('jType').value,site:$('jSite').value.trim(),
+    onTime:$('jOnTime').checked,firstFix:$('jFirst').checked,repeat:$('jRepeat').checked,
+    report:$('jReport').checked,safety:$('jSafety').checked,
+    rating:+(document.querySelector('input[name=rate]:checked')||{value:5}).value,createdAt:Date.now()};
+  $('saveJob').disabled=true;
+  try{await db.collection('jobs').add(job);$('jobMsg').textContent='تم حفظ المهمة ✓';$('jSite').value='';
+    if(job.month!==$('month').value){$('month').value=job.month;watchJobs()}}
+  catch(err){$('jobMsg').textContent=err.code==='invalid_argument'?'ليس لديك صلاحية التعديل.':'تعذر الحفظ، حاول مرة أخرى.'}
+  $('saveJob').disabled=false;
+});
+
+function watchJobs(){
+  if(!db)return;if(unsubJobs)unsubJobs();
+  jobs=[];render();
+  unsubJobs=db.collection('jobs').where('month','==',$('month').value).onSnapshot(
+    s=>{jobs=s.docs.map(d=>({id:d.id,...d.data()}));render()},
+    ()=>{$('listMsg').textContent='تعذر تحميل المهام.'});
+}
+$('month').onchange=watchJobs;
+
+$('csvBtn').onclick=async()=>{
+  const dl=await window.claude?.use?.('downloads');if(!dl)return;
+  const name=id=>(techs.find(t=>t.id===id)||{}).name||'';
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const head=['الفني','القسم','عدد المهام','التقييم',...KPI.map(k=>k.n)];
+  const lines=[head.map(q).join(',')];
+  techs.forEach(t=>{const s=score(jobs.filter(j=>j.techId===t.id));
+    lines.push([t.name,t.role,s?s.n:0,s?Math.round(s.total):'',...KPI.map(k=>s?(k.k==='rating'?s.avgRate.toFixed(1):Math.round(s[k.k])+'%'):'')].map(q).join(','))});
+  lines.push('');lines.push(['التاريخ','الفني','النوع','الموقع','بالوقت','أول مرة','تكرار','تقرير','سلامة','تقييم'].map(q).join(','));
+  jobs.forEach(j=>lines.push([j.date,name(j.techId),j.type,j.site,j.onTime?'نعم':'لا',j.firstFix?'نعم':'لا',j.repeat?'نعم':'لا',j.report?'نعم':'لا',j.safety?'نعم':'لا',j.rating].map(q).join(',')));
+  try{await dl.save({filename:'KAH-KPI-'+$('month').value+'.csv',data:'﻿'+lines.join('\n')})}catch(e){}
+};
+
+(async()=>{
+  const timer=setTimeout(()=>{const l=$('loading');if(l)l.textContent='لا يمكن الوصول للبيانات الآن. تأكد من تسجيل الدخول ثم أعد فتح الصفحة.'},10000);
+  db=await window.claude?.use?.('db');
+  if(!db){clearTimeout(timer);$('board').innerHTML='<div class="empty">التطبيق يحتاج تسجيل الدخول في Claude لحفظ البيانات ومشاركتها مع الفريق.</div>';return}
+  const user=await window.claude.use('user');
+  const w=user?await user.can('data.write'):null;
+  if(w===false){canWrite=false;$('jobForm').hidden=true;$('techForm').hidden=true;$('jobForm').parentElement.insertAdjacentHTML('beforeend','<p class="note">عرض فقط — التسجيل متاح لمدير التشغيل.</p>')}
+  db.collection('techs').orderBy('createdAt').onSnapshot(
+    s=>{clearTimeout(timer);techs=s.docs.map(d=>({id:d.id,...d.data()}));render()},
+    ()=>{clearTimeout(timer);$('board').innerHTML='<div class="empty">تعذر تحميل البيانات.</div>'});
+  watchJobs();
+  if(await window.claude.use('downloads'))$('csvBtn').hidden=false;
+})();
+}
+</script>
